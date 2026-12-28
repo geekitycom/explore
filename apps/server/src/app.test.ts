@@ -166,6 +166,23 @@ describe('signup', () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: { code: 'invalid_json' } });
   });
+
+  it('refuses a body larger than any request needs, whether or not it declares its length', async () => {
+    const body = JSON.stringify({
+      username: 'Alice',
+      password: PASSWORD,
+      pad: 'x'.repeat(64 * 1024),
+    });
+    for (const headers of [{ 'content-length': String(body.length) }, {}]) {
+      const res = await app.request(
+        '/api/signup',
+        { method: 'POST', headers, body: new Blob([body]).stream(), duplex: 'half' },
+        connectionFrom(),
+      );
+      expect(res.status).toBe(413);
+      expect(await res.json()).toMatchObject({ error: { code: 'too_large' } });
+    }
+  });
 });
 
 describe('login', () => {
