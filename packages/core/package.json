@@ -14,7 +14,7 @@
     "lint:art": "node scripts/lint-art.ts"
   },
   "dependencies": {
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "jpeg-js": "^0.4.4"
