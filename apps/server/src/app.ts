@@ -7,6 +7,7 @@ import {
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { createNodeWebSocket } from '@hono/node-ws';
 import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
@@ -71,6 +72,9 @@ const password = z
   .string()
   .min(8, 'Password must be at least 8 characters')
   .max(200, 'Password must be at most 200 characters');
+
+/** The largest real request, a profile with its avatar, is well under a kilobyte. */
+const MAX_BODY_BYTES = 64 * 1024;
 
 const REFUSED_MESSAGE = 'That world is not open to you';
 const INTERNAL_ERROR_CLOSE_CODE = 1011;
@@ -196,6 +200,16 @@ export function createApp({
     console.error(error);
     return c.json({ error: { code: 'internal', message: 'Internal server error' } }, 500);
   });
+
+  app.use(
+    '/api/*',
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: () => {
+        throw new ApiError(413, 'too_large', 'Request body is too large');
+      },
+    }),
+  );
 
   app.post('/api/signup', async (c) => {
     countAttempt(c, signupsByAddress);
