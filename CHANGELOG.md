@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.4](https://github.com/geekitycom/explore/compare/geekity-explore-v0.1.3...geekity-explore-v0.1.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **server:** limit the size and rate of game socket messages ([82f5ac7](https://github.com/geekitycom/explore/commit/82f5ac79f1670f9b9dfb0edbc18b4f4e2586a285))
+* **server:** limit the size and rate of game socket messages ([b72353c](https://github.com/geekitycom/explore/commit/b72353c593056c319df75b5d1c4881ab1bc62a8d))
+* **server:** limit the size of api request bodies ([9633ab8](https://github.com/geekitycom/explore/commit/9633ab85d52aac0269534e82c52926564f18858a))
+* **server:** limit the size of api request bodies ([44bafc4](https://github.com/geekitycom/explore/commit/44bafc4181874b447dbfff22c33359c6b9905cdf))
+
 ## [0.1.3](https://github.com/geekitycom/explore/compare/geekity-explore-v0.1.2...geekity-explore-v0.1.3) (2026-12-28)
 
 
