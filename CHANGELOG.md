@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3](https://github.com/geekitycom/explore/compare/geekity-explore-v0.1.2...geekity-explore-v0.1.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** clear Dependabot alerts in the server and dev tools ([84a5537](https://github.com/geekitycom/explore/commit/84a5537e137c4847dde964638e514a244e63ca9f))
+* **deps:** clear Dependabot alerts in the server and dev tools ([8528b95](https://github.com/geekitycom/explore/commit/8528b953c9497aeabfda908e268df94ba3beadab))
+
 ## [0.1.2](https://github.com/geekitycom/explore/compare/geekity-explore-v0.1.1...geekity-explore-v0.1.2) (2026-10-23)
 
 
