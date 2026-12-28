@@ -18,6 +18,16 @@ export const SUGGEST_LIMITS = {
   perUser: { max: 6, windowMs: 5 * MINUTE },
 } satisfies Record<string, Limit>;
 
+/**
+ * What one player's sockets may send. The client's longest message is a few hundred bytes, and it
+ * sends about ten a second. The window leaves room for a minute of walking that arrives at once
+ * after a stalled connection.
+ */
+export const SOCKET_LIMITS = {
+  messageBytes: 16 * 1024,
+  messagesPerUser: { max: 1000, windowMs: 10_000 },
+} satisfies { messageBytes: number; messagesPerUser: Limit };
+
 export type RateLimiter = ReturnType<typeof createRateLimiter>;
 
 // `() => Date.now()`, not `Date.now`: tests that fake Date after a limiter exists still move it.
