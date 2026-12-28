@@ -48,6 +48,7 @@ import { loadInventory, saveInventory } from './inventory.ts';
 import { landmarkNames, reseedName, restoreName } from './names.ts';
 import { createGame, type Game } from './play.ts';
 import type { Conn } from './presence.ts';
+import { SOCKET_LIMITS } from './rate-limit.ts';
 import { userNamed } from './testing.ts';
 import type { User } from './users.ts';
 import type { WorldId } from './worlds.ts';
@@ -677,6 +678,40 @@ describe('world socket', () => {
     expect(await Promise.race([otherSession.closed, Promise.resolve('still open')])).toBe(
       'still open',
     );
+  });
+
+  it('closes only the socket that sends a message larger than the game uses', async () => {
+    const { base } = await start();
+    const alice = await connect(base, await signup(base, 'alice'));
+    const bob = await connect(base, await signup(base, 'bob'));
+    await nextOf(alice, 'screen');
+    await nextOf(bob, 'screen');
+
+    alice.send('x'.repeat(SOCKET_LIMITS.messageBytes + 1));
+
+    expect((await withinTwoSeconds(alice.closed)).code).toBe(1009);
+    expect(await bob.next()).toEqual({ t: 'leave', id: 1 });
+    bob.send({ t: 'move', x: 0, y: 0, dir: 'n', moving: true });
+    expect(await nextOf(bob, 'correct')).toMatchObject({ t: 'correct' });
+  });
+
+  it('closes only the sockets of a player who sends more messages than the game does', async () => {
+    const { base } = await start();
+    const cookie = await signup(base, 'alice');
+    const alice = await connect(base, cookie);
+    const bob = await connect(base, await signup(base, 'bob'));
+    await nextOf(bob, 'screen');
+
+    const { max } = SOCKET_LIMITS.messagesPerUser;
+    for (let i = 0; i <= max; i++) alice.send('{}');
+    const tooMany = { code: 1008, reason: 'too many messages' };
+    expect(await withinTwoSeconds(alice.closed)).toEqual(tooMany);
+
+    const again = await connect(base, cookie);
+    again.send('{}');
+    expect(await withinTwoSeconds(again.closed)).toEqual(tooMany);
+    bob.send({ t: 'move', x: 0, y: 0, dir: 'n', moving: true });
+    while ((await bob.next()).t !== 'correct');
   });
 
   it('replaces the previous connection when the same user connects again', async () => {

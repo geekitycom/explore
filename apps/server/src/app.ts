@@ -25,6 +25,7 @@ import {
 import type { Player } from './presence.ts';
 import {
   AUTH_LIMITS,
+  SOCKET_LIMITS,
   VISIT_LIMITS,
   createRateLimits,
   type RateLimiter,
@@ -73,6 +74,7 @@ const password = z
 
 const REFUSED_MESSAGE = 'That world is not open to you';
 const INTERNAL_ERROR_CLOSE_CODE = 1011;
+const POLICY_CLOSE_CODE = 1008;
 const SIGNED_OUT_REASON = 'signed out';
 
 function failed(ws: WSContext, error: unknown): void {
@@ -149,6 +151,7 @@ export function createApp({
   const failedLogins = rateLimits.limiter(AUTH_LIMITS.failedLoginsPerAddressAndUsername);
   const codesByAddress = rateLimits.limiter(VISIT_LIMITS.codesPerAddress);
   const codesByUser = rateLimits.limiter(VISIT_LIMITS.codesPerUser);
+  const messagesByUser = rateLimits.limiter(SOCKET_LIMITS.messagesPerUser);
 
   const throttle = (c: Context, limiter: RateLimiter, key: string) => {
     const ms = limiter.retryAfterMs(key);
@@ -180,6 +183,7 @@ export function createApp({
 
   const app = new Hono<Env>();
   const nodeWs = createNodeWebSocket({ app });
+  nodeWs.wss.options.maxPayload = SOCKET_LIMITS.messageBytes;
 
   app.onError((error, c) => {
     if (error instanceof ApiError) {
@@ -369,12 +373,18 @@ export function createApp({
           socketsBySession.set(token, sockets.add(ws));
         },
         onMessage(event: { data: unknown }, ws) {
-          if (joined && typeof event.data === 'string') {
-            try {
-              host.receive(joined.worldId, joined.player, event.data);
-            } catch (error) {
-              failed(ws, error);
-            }
+          if (!joined) return;
+          const userKey = String(joined.player.user.id);
+          if (messagesByUser.retryAfterMs(userKey) > 0) {
+            ws.close(POLICY_CLOSE_CODE, 'too many messages');
+            return;
+          }
+          messagesByUser.hit(userKey);
+          if (typeof event.data !== 'string') return;
+          try {
+            host.receive(joined.worldId, joined.player, event.data);
+          } catch (error) {
+            failed(ws, error);
           }
         },
         onClose(_event, ws) {
